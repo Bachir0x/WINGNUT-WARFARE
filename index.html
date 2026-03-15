@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>✈️ WINGNUT WARFARE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --hot:#ff2d55;--sky:#00cfff;--ye:#ffe600;--gr:#00ff88;
+  --pu:#cc00ff;--or:#ff7700;--pk:#ff66cc;--dk:#04000e;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--dk);}
+canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);image-rendering:crisp-edges;}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:50;overflow-y:auto;padding:16px 0;}
+.screen.off{opacity:0;pointer-events:none;transition:opacity .25s;}
+
+/* ── TITLE ── */
+#titleScreen{background:radial-gradient(ellipse 90% 70% at 50% 35%,#0a1540 0%,var(--dk) 70%);}
+.logo{font-family:'Fredoka One',cursive;font-size:clamp(28px,6vw,70px);
+  color:var(--ye);text-align:center;line-height:1.2;margin-bottom:4px;
+  text-shadow:4px 4px 0 var(--hot),7px 7px 0 rgba(255,45,85,.3),0 0 40px rgba(255,230,0,.4);
+  animation:logoWobble 2s ease-in-out infinite alternate;}
+@keyframes logoWobble{0%{transform:rotate(-1deg) scale(1);}100%{transform:rotate(1deg) scale(1.03);}}
+.logo-sub{font-family:'Fredoka One',cursive;font-size:clamp(9px,1.8vw,16px);
+  color:var(--sky);text-align:center;margin-bottom:6px;
+  text-shadow:0 0 10px var(--sky);animation:blink .8s step-end infinite;}
+@keyframes blink{50%{opacity:0;}}
+.logo-warn{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1vw,9px);
+  color:var(--hot);margin-bottom:24px;text-align:center;letter-spacing:1px;}
+
+/* plane select */
+.plane-grid{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;}
+.pcard{
+  position:relative;border:3px solid rgba(255,255,255,.22);border-radius:8px;
+  padding:12px 10px;cursor:pointer;text-align:center;
+  background:rgba(0,0,0,.55);min-width:86px;max-width:110px;
+  transition:all .15s;font-family:'Fredoka One',cursive;
+}
+.pcard:hover{transform:translateY(-3px) rotate(1deg);border-color:var(--ye);background:rgba(255,230,0,.07);}
+.pcard.sel{border-color:var(--sky);background:rgba(0,207,255,.1);
+  box-shadow:0 0 18px rgba(0,207,255,.5),inset 0 0 18px rgba(0,207,255,.05);}
+.pem{font-size:38px;display:block;margin-bottom:4px;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));}
+.pnm{font-size:11px;color:#eee;line-height:1.4;margin-bottom:2px;}
+.pst{font-size:9px;color:#666;line-height:1.5;}
+.pcard.sel .pnm{color:var(--sky);}
+
+/* world select */
+.world-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;}
+.wbtn{font-family:'Fredoka One',cursive;font-size:clamp(8px,1.4vw,12px);
+  border:2px solid rgba(255,255,255,.22);border-radius:6px;
+  padding:8px 12px;cursor:pointer;color:#bbb;
+  background:rgba(0,0,0,.45);transition:all .13s;}
+.wbtn.active{border-color:var(--gr);color:var(--gr);background:rgba(0,255,136,.08);
+  box-shadow:0 0 10px rgba(0,255,136,.3);}
+
+/* start button */
+.go{font-family:'Fredoka One',cursive;font-size:clamp(13px,2.5vw,20px);
+  background:linear-gradient(180deg,var(--hot),#aa001a);border:none;
+  border-radius:8px;padding:14px 38px;cursor:pointer;color:#fff;
+  box-shadow:0 5px 0 #770010,0 8px 20px rgba(255,45,85,.5);
+  transition:all .12s;text-shadow:0 1px 3px rgba(0,0,0,.4);}
+.go:hover{transform:translateY(-2px);box-shadow:0 7px 0 #770010,0 12px 24px rgba(255,45,85,.6);}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #770010;}
+
+.ctrl{font-family:'Press Start 2P',monospace;font-size:6px;color:#444;
+  text-align:center;margin-top:12px;line-height:2.5;}
+.ctrl b{color:#666;}
+
+/* ── HUD ── */
+#hud{position:fixed;top:0;left:0;width:100%;pointer-events:none;z-index:20;
+  padding:6px 10px;display:none;}
+.hud-row{display:flex;justify-content:space-between;align-items:flex-start;}
+.phud{display:flex;flex-direction:column;gap:3px;min-width:190px;}
+.phud.right{align-items:flex-end;}
+.hname{font-family:'Fredoka One',cursive;font-size:11px;letter-spacing:.5px;margin-bottom:1px;}
+.hname.p{color:var(--sky);}
+.hname.e{color:var(--hot);}
+.hpbg{width:190px;height:12px;background:rgba(0,0,0,.6);
+  border:2px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden;}
+.hpfill{height:100%;border-radius:4px;transition:width .06s;}
+.phud .hpfill{background:linear-gradient(90deg,var(--gr),#00cc55);}
+.phud.right .hpfill{background:linear-gradient(90deg,var(--hot),#cc0020);}
+.hlives{font-family:'Fredoka One',cursive;font-size:12px;letter-spacing:3px;}
+.hlives.p{color:var(--sky);}
+.hlives.e{color:var(--hot);}
+.hspecial{width:190px;height:4px;background:rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.12);border-radius:2px;}
+.hspecfill{height:100%;border-radius:2px;background:var(--ye);transition:width .06s;}
+.hcombo{font-family:'Fredoka One',cursive;font-size:9px;color:var(--ye);height:14px;}
+
+.hmid{text-align:center;}
+.hworld{font-family:'Fredoka One',cursive;font-size:10px;color:rgba(255,255,255,.4);margin-bottom:2px;}
+.hscore{font-family:'Fredoka One',cursive;font-size:14px;color:var(--gr);
+  text-shadow:0 0 8px var(--gr);}
+.hlvl{font-family:'Press Start 2P',monospace;font-size:8px;color:#555;margin-top:2px;}
+
+/* ── LEVEL CLEAR / GAMEOVER / WIN ── */
+.overlay{background:linear-gradient(160deg,#030010,#08001e 60%,#030010);}
+.overlay::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.12) 3px,rgba(0,0,0,.12) 4px);
+  pointer-events:none;}
+.ov-title{font-family:'Fredoka One',cursive;font-size:clamp(20px,4vw,44px);
+  text-align:center;line-height:1.3;margin-bottom:8px;letter-spacing:1px;}
+.ov-sub{font-family:'Fredoka One',cursive;font-size:11px;color:#888;
+  text-align:center;margin-bottom:4px;}
+.ov-score{font-family:'Fredoka One',cursive;font-size:14px;color:var(--ye);
+  text-align:center;margin-bottom:18px;text-shadow:0 0 8px var(--ye);}
+.ov-plane{font-size:56px;margin-bottom:8px;
+  animation:planeBounce .5s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 12px rgba(255,45,85,.8));}
+@keyframes planeBounce{to{transform:translateY(-8px) rotate(5deg);}}
+.ov-btn{font-family:'Fredoka One',cursive;font-size:13px;
+  border:2px solid currentColor;border-radius:6px;
+  padding:11px 26px;cursor:pointer;background:transparent;
+  transition:all .12s;letter-spacing:.5px;}
+.ov-btn.red{color:var(--hot);box-shadow:0 0 10px rgba(255,45,85,.3);}
+.ov-btn.red:hover{background:rgba(255,45,85,.15);}
+.ov-btn.green{color:var(--gr);box-shadow:0 0 10px rgba(0,255,136,.3);}
+.ov-btn.green:hover{background:rgba(0,255,136,.1);}
+.ov-btn.sky{color:var(--sky);box-shadow:0 0 10px rgba(0,207,255,.3);}
+.ov-btn.sky:hover{background:rgba(0,207,255,.1);}
+
+/* boss warning badge */
+.boss-badge{font-family:'Fredoka One',cursive;font-size:12px;
+  color:var(--ye);background:rgba(255,45,85,.25);border:2px solid var(--hot);
+  border-radius:6px;padding:5px 14px;margin-bottom:12px;
+  animation:badgePulse .45s step-end infinite;}
+@keyframes badgePulse{50%{background:rgba(255,45,85,.5);}}
+.diff-badge{font-family:'Press Start 2P',monospace;font-size:7px;
+  padding:3px 9px;border:1px solid currentColor;border-radius:3px;
+  display:inline-block;margin-bottom:6px;}
+
+/* mobile */
+#mCtrl{position:fixed;bottom:0;left:0;width:100%;display:none;
+  justify-content:space-between;align-items:flex-end;padding:6px 8px;
+  pointer-events:none;z-index:30;}
+.mg{display:flex;gap:6px;pointer-events:all;}
+.mb{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.3);
+  font-size:18px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;
+  background:rgba(0,0,0,.55);color:#fff;}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div class="screen" id="titleScreen">
+  <div class="logo">✈️ WINGNUT<br>WARFARE!!</div>
+  <div class="logo-sub">💥 LOONEY SKY BATTLES 💥</div>
+  <div class="logo-warn">⚠ OBJECTS MAY BE INSANE ⚠</div>
+
+  <div style="font-family:'Fredoka One',cursive;font-size:10px;color:#555;margin-bottom:9px;letter-spacing:1px;">▸ PICK YOUR FLYING MACHINE</div>
+  <div class="plane-grid" id="planePick">
+    <div class="pcard sel" data-p="0">
+      <span class="pem">🧹</span>
+      <div class="pnm">VACUUM<br>JET</div>
+      <div class="pst">Sucks enemies in<br>ATK●●●● SPD●●●</div>
+    </div>
+    <div class="pcard" data-p="1">
+      <span class="pem">🍟</span>
+      <div class="pnm">FRY<br>LAUNCHER</div>
+      <div class="pst">Rapid-fire fries<br>ATK●●● SPD●●●●</div>
+    </div>
+    <div class="pcard" data-p="2">
+      <span class="pem">👠</span>
+      <div class="pnm">HEEL<br>STEALTH</div>
+      <div class="pst">Invisible dash<br>ATK●● SPD●●●●●</div>
+    </div>
+    <div class="pcard" data-p="3">
+      <span class="pem">🌀</span>
+      <div class="pnm">FIDGET<br>DRONE</div>
+      <div class="pst">Spin attack<br>ATK●●●●● SPD●●</div>
+    </div>
+    <div class="pcard" data-p="4">
+      <span class="pem">📺</span>
+      <div class="pnm">TV REMOTE<br>BOMBER</div>
+      <div class="pst">Channel bombs<br>ATK●●● SPD●●●●</div>
+    </div>
+    <div class="pcard" data-p="5">
+      <span class="pem">🧦</span>
+      <div class="pnm">SOCK<br>BLIMP</div>
+      <div class="pst">Smelly gas cloud<br>ATK●●●●● SPD●●</div>
+    </div>
+  </div>
+
+  <div style="font-family:'Fredoka One',cursive;font-size:10px;color:#555;margin-bottom:8px;letter-spacing:1px;">▸ CHOOSE SKY WORLD</div>
+  <div class="world-row" id="worldPick">
+    <div class="wbtn active" data-w="0">🫧 BUBBLE STORM</div>
+    <div class="wbtn" data-w="1">🥣 CEREAL GALAXY</div>
+    <div class="wbtn" data-w="2">🏬 MALL CLOUD CITY</div>
+    <div class="wbtn" data-w="3">🎢 SPACE COASTER</div>
+  </div>
+
+  <button class="go" id="goBtn">✈️ FLY!!</button>
+  <button onclick="document.getElementById('howScreen').classList.remove('off')" style="font-family:'Fredoka One',cursive;font-size:12px;background:transparent;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:8px 20px;cursor:pointer;color:#888;margin-top:8px;transition:all .13s;" onmouseover="this.style.color='#ddd'" onmouseout="this.style.color='#888'">📖 HOW TO PLAY</button>
+  <div class="ctrl">
+    <b>↑↓←→ / WASD</b> FLY &nbsp;·&nbsp; <b>J / Z</b> SHOOT &nbsp;·&nbsp; <b>K / X</b> SPECIAL<br>
+    <b>SPACE</b> BARREL ROLL &nbsp;·&nbsp; <b>H</b> HIGH-FIVE<br>
+    <span style="color:#2a2a2a;">Dodge enemy fire · Collect power-ups · Survive!</span>
+  </div>
+</div>
+
+<!-- HOW TO PLAY POPUP -->
+<div class="screen off" id="howScreen" style="background:rgba(0,0,10,.96);z-index:60;">
+  <div style="max-width:560px;padding:20px;text-align:center;">
+    <div style="font-family:'Fredoka One',cursive;font-size:clamp(20px,4vw,36px);color:var(--ye);margin-bottom:14px;text-shadow:3px 3px 0 var(--hot);">📖 HOW TO PLAY</div>
+    <div style="font-family:'Fredoka One',cursive;font-size:12px;color:#aaa;line-height:2.2;margin-bottom:16px;text-align:left;">
+      <div style="color:var(--sky);font-size:14px;margin-bottom:6px;">🎮 CONTROLS</div>
+      <b style="color:#ddd;">↑↓←→ / WASD</b> — Fly in all directions<br>
+      <b style="color:#ddd;">J / Z</b> — SHOOT bullets at the enemy<br>
+      <b style="color:#ddd;">K / X</b> — SPECIAL move (needs 65% charge)<br>
+      <b style="color:#ddd;">SPACE</b> — BARREL ROLL — dodges bullets!<br>
+      <b style="color:#ddd;">H</b> — HIGH-FIVE the enemy (if you dare)<br>
+      <br>
+      <div style="color:var(--ye);font-size:14px;margin-bottom:6px;">🎯 GOAL</div>
+      Shoot the enemy plane until its HP hits zero.<br>
+      Each enemy has multiple <b style="color:var(--hot);">❤️ LIVES</b> — deplete them all to win!<br>
+      You have <b style="color:var(--sky);">3 lives</b> — if you lose them all, game over.<br>
+      <br>
+      <div style="color:var(--gr);font-size:14px;margin-bottom:6px;">⚡ SPECIALS</div>
+      Fill the yellow bar under your HP to 65% → press K.<br>
+      Each plane has a unique special — try them all!<br>
+      <br>
+      <div style="color:var(--or);font-size:14px;margin-bottom:6px;">💊 POWER-UPS</div>
+      Fly through floating items to grab power-ups.<br>
+      🤳 Selfie Missile · ✨ Glitter Bomb · 🍝 Spaghetti Lasso<br>
+      💺 Whoopee Bomb · 🧲 Magnet Slipper · ❤️ Repair Kit<br>
+      <br>
+      <div style="color:var(--hot);font-size:14px;margin-bottom:6px;">💡 TIPS</div>
+      • BARREL ROLL through incoming bullets to dodge them<br>
+      • Use SPECIAL when enemy is close for max damage<br>
+      • Grab ❤️ heal packs when HP is low<br>
+      • Boss battles have a big red HP bar at the bottom
+    </div>
+    <button class="ov-btn sky" id="closeHow" style="font-size:13px;">✈️ GOT IT — LET'S FLY!</button>
+  </div>
+</div>
+
+<!-- HOW TO PLAY POPUP -->
+<div id="hud">
+  <div class="hud-row">
+    <div class="phud">
+      <div class="hname p" id="pName">PLAYER</div>
+      <div class="hpbg"><div class="hpfill" id="pHP" style="width:100%"></div></div>
+      <div class="hlives p" id="pLives">✈✈✈</div>
+      <div class="hspecial"><div class="hspecfill" id="pSP" style="width:0%"></div></div>
+      <div class="hcombo" id="pCombo"></div>
+    </div>
+    <div class="hmid">
+      <div class="hworld" id="worldDisp">WORLD</div>
+      <div class="hscore" id="scoreDisp">0</div>
+      <div class="hlvl" id="lvlDisp">LVL 1/8</div>
+    </div>
+    <div class="phud right">
+      <div class="hname e" id="eName">ENEMY</div>
+      <div class="hpbg" style="direction:rtl"><div class="hpfill" id="eHP" style="width:100%"></div></div>
+      <div class="hlives e" id="eLives">✈✈</div>
+      <div class="hspecial" style="direction:rtl"><div class="hspecfill" id="eSP" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL CLEAR -->
+<div class="screen off overlay" id="lvlScreen">
+  <div class="ov-title" style="color:var(--gr);text-shadow:0 0 20px var(--gr);" id="lvlTitle">LEVEL CLEAR! 🎉</div>
+  <div class="ov-sub" id="lvlSub"></div>
+  <div id="bossBadge" class="boss-badge" style="display:none">⚠️ BOSS INCOMING ⚠️</div>
+  <div class="ov-plane" id="nextPlaneEm">🍟</div>
+  <div style="font-family:'Fredoka One',cursive;font-size:14px;color:var(--hot);" id="nextName">NEXT ENEMY</div>
+  <div id="diffBadge" class="diff-badge" style="color:var(--gr)">ROOKIE</div>
+  <div style="font-family:'Fredoka One',cursive;font-size:10px;color:#666;margin-bottom:12px;" id="nextDesc"></div>
+  <div class="ov-score" id="lvlScore"></div>
+  <button class="ov-btn green" id="nextBtn">▶ NEXT FIGHT!</button>
+</div>
+
+<!-- GAME OVER -->
+<div class="screen off overlay" id="goScreen">
+  <div class="ov-title" style="color:var(--hot);text-shadow:0 0 20px var(--hot);">SHOT DOWN!! 💥</div>
+  <div class="ov-sub" id="goSub">YOU CRASHED ON LEVEL 1</div>
+  <div class="ov-score" id="goScore">SCORE: 0</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="ov-btn red" id="retryBtn">↺ RETRY</button>
+    <button class="ov-btn sky" id="titleBtn">⌂ MENU</button>
+  </div>
+</div>
+
+<!-- WIN -->
+<div class="screen off overlay" id="winScreen">
+  <div class="ov-title" style="color:var(--ye);text-shadow:0 0 24px var(--ye);">YOU WIN!! 🏆</div>
+  <div class="ov-sub">ACE WINGNUT PILOT!!</div>
+  <div class="ov-score" id="winScore">SCORE: 0</div>
+  <button class="ov-btn sky" id="winBtn">▶ PLAY AGAIN</button>
+</div>
+
+<!-- MOBILE -->
+<div id="mCtrl">
+  <div class="mg">
+    <div class="mb" id="mb-up">▲</div>
+    <div class="mb" id="mb-dn">▼</div>
+    <div class="mb" id="mb-lt">◀</div>
+    <div class="mb" id="mb-rt">▶</div>
+  </div>
+  <div class="mg">
+    <div class="mb" id="mb-roll" style="border-color:#ffe600;font-size:13px;">ROLL</div>
+    <div class="mb" id="mb-sp" style="border-color:#ffe600;font-size:13px;">SP</div>
+    <div class="mb" id="mb-shoot" style="border-color:#ff2d55;font-size:22px;">🔴</div>
+  </div>
+</div>
+
+<canvas id="c"></canvas>
+<script>
+// ═══════════════════════════════════════════════════
+//  WINGNUT WARFARE  —  Cartoon Airplane Fighter
+// ═══════════════════════════════════════════════════
+const CV=document.getElementById('c'),ctx=CV.getContext('2d');
+const LW=800,LH=500;
+let scale=1;
+const resize=()=>{scale=Math.min(innerWidth/LW,innerHeight/LH);CV.width=Math.round(LW*scale);CV.height=Math.round(LH*scale);};
+resize();addEventListener('resize',resize);
+if('ontouchstart' in window)document.getElementById('mCtrl').style.display='flex';
+
+// ── PLANES DATA ─────────────────────────────────
+const PLANES=[
+  {name:'VACUUM JET',     em:'🧹',col:'#888888',spd:5.2,hp:110,atk:26,bulletEm:'💨',specialEm:'🌪️',sp:'suck',   desc:'Sucks enemies toward it!'},
+  {name:'FRY LAUNCHER',   em:'🍟',col:'#ff9900',spd:5.8,hp:95, atk:20,bulletEm:'🍟',specialEm:'🍟',sp:'burst',  desc:'Rapid-fires 5 fries!'},
+  {name:'HEEL STEALTH',   em:'👠',col:'#ff66cc',spd:7.0,hp:80, atk:16,bulletEm:'💄',specialEm:'👠',sp:'stealth', desc:'Goes invisible + dash!'},
+  {name:'FIDGET DRONE',   em:'🌀',col:'#00ccff',spd:4.0,hp:120,atk:32,bulletEm:'🌀',specialEm:'💫',sp:'spin',   desc:'Spinning shield attack!'},
+  {name:'TV BOMBER',      em:'📺',col:'#334455',spd:5.0,hp:100,atk:24,bulletEm:'📺',specialEm:'💣',sp:'bombs',  desc:'Drops channel-change bombs!'},
+  {name:'SOCK BLIMP',     em:'🧦',col:'#cc9900',spd:3.5,hp:130,atk:22,bulletEm:'💨',specialEm:'☁️',sp:'cloud',  desc:'Releases smelly gas clouds!'},
+];
+
+// ── WORLDS ───────────────────────────────────────
+const WORLDS=[
+  {name:'BUBBLE STORM',     em:'🫧',bg0:'#001a3a',bg1:'#003366',accent:'#44aaff',
+   deco:['🫧','⛈️','🌊','💧','🫧','🌀'],groundCol:'#0055aa'},
+  {name:'CEREAL GALAXY',    em:'🥣',bg0:'#1a0a00',bg1:'#2a1200',accent:'#ff8800',
+   deco:['⭐','🥛','🌈','🍩','🥣','✨'],groundCol:'#aa5500'},
+  {name:'MALL CLOUD CITY',  em:'🏬',bg0:'#0a001a',bg1:'#150030',accent:'#cc00ff',
+   deco:['🏬','☁️','💡','🛍️','🏪','✨'],groundCol:'#6600cc'},
+  {name:'SPACE COASTER',    em:'🎢',bg0:'#000005',bg1:'#000018',accent:'#00ff88',
+   deco:['⭐','🪐','🎢','🌙','☄️','🚀'],groundCol:'#003322'},
+];
+
+// ── 12 LEVELS ────────────────────────────────────
+const LEVELS=[
+  // ── WORLD 1: BUBBLE STORM ── (lv1-3)
+  {name:'LVL 1',diff:1,dlbl:'ROOKIE',world:0,
+   enemies:[
+     {pi:1,hp:100,sM:.82,aM:.78,lives:1,ag:.55,react:7,title:'FRY LAUNCHER',desc:'Watch the spread shots!'},
+   ]},
+  {name:'LVL 2',diff:1,dlbl:'ROOKIE',world:0,
+   enemies:[
+     {pi:2,hp:110,sM:.88,aM:.84,lives:1,ag:.62,react:6,title:'HEEL STEALTH',desc:'Goes invisible — stay sharp!'},
+     {pi:1,hp:95, sM:.85,aM:.82,lives:1,ag:.58,react:7,title:'FRY LAUNCHER II',desc:'Revenge of the fries!'},
+   ]},
+  {name:'LVL 3',diff:2,dlbl:'FIGHTER',world:0,
+   enemies:[
+     {pi:5,hp:130,sM:.92,aM:.92,lives:2,ag:.70,react:5,title:'SOCK BLIMP',desc:'2 lives + toxic clouds!'},
+     {pi:4,hp:118,sM:.90,aM:.90,lives:1,ag:.68,react:6,title:'TV BOMBER',desc:'Bomb barrage incoming!'},
+     {pi:2,hp:112,sM:.88,aM:.88,lives:1,ag:.66,react:6,title:'HEEL STEALTH II',desc:'Invisible ambush!'},
+   ]},
+  // ── WORLD 2: CEREAL GALAXY ── (lv4-5 + miniboss)
+  {name:'LVL 4',diff:2,dlbl:'FIGHTER',world:1,
+   enemies:[
+     {pi:0,hp:140,sM:.97,aM:.97,lives:2,ag:.74,react:5,title:'VACUUM JET',desc:'2 lives — it SUCKS hard!'},
+     {pi:3,hp:132,sM:.95,aM:.95,lives:2,ag:.72,react:5,title:'FIDGET DRONE',desc:'Spinning shield + rapid fire!'},
+   ]},
+  {name:'LVL 5',diff:2,dlbl:'FIGHTER',world:1,
+   enemies:[
+     {pi:4,hp:148,sM:.98,aM:.98,lives:2,ag:.76,react:5,title:'TV BOMBER DX',desc:'3-bomb drops + faster!'},
+     {pi:1,hp:138,sM:.96,aM:.96,lives:2,ag:.74,react:5,title:'FRY LAUNCHER DX',desc:'5-shot bursts now!'},
+     {pi:5,hp:145,sM:.97,aM:.97,lives:2,ag:.75,react:5,title:'SOCK BLIMP DX',desc:'Denser gas clouds!'},
+   ]},
+  {name:'MINI BOSS',diff:3,dlbl:'BRUTAL',world:1,boss:true,
+   enemies:[
+     {pi:0,hp:230,sM:1.08,aM:1.15,lives:3,ag:.83,react:4,title:'🧹💀 HYPER VACUUM',desc:'MINI-BOSS — 3 lives — SUCKS YOU IN'},
+   ]},
+  // ── WORLD 3: MALL CLOUD CITY ── (lv7-8)
+  {name:'LVL 7',diff:3,dlbl:'BRUTAL',world:2,
+   enemies:[
+     {pi:2,hp:158,sM:1.12,aM:1.18,lives:2,ag:.85,react:4,title:'HEEL STEALTH X',desc:'Ultra-fast + stealth combo!'},
+     {pi:3,hp:165,sM:1.10,aM:1.15,lives:2,ag:.83,react:4,title:'FIDGET DRONE X',desc:'Shield lasts longer!'},
+   ]},
+  {name:'LVL 8',diff:3,dlbl:'BRUTAL',world:2,
+   enemies:[
+     {pi:5,hp:178,sM:1.18,aM:1.22,lives:3,ag:.88,react:3,title:'SOCK BLIMP ULTRA',desc:'3 lives + mega cloud!'},
+     {pi:4,hp:172,sM:1.15,aM:1.20,lives:2,ag:.86,react:3,title:'TV BOMBER ULTRA',desc:'5 bombs at once!'},
+     {pi:1,hp:168,sM:1.13,aM:1.18,lives:2,ag:.84,react:3,title:'FRY HURRICANE',desc:'Fries everywhere!!'},
+   ]},
+  {name:'BOSS 2',diff:3,dlbl:'BRUTAL',world:2,boss:true,
+   enemies:[
+     {pi:3,hp:260,sM:1.18,aM:1.25,lives:3,ag:.90,react:3,title:'🌀💥 MEGA FIDGET OMEGA',desc:'BOSS 2 — 3 lives — SPIN VORTEX'},
+     {pi:2,hp:240,sM:1.15,aM:1.22,lives:3,ag:.88,react:3,title:'👠⚡ GHOST HEEL',desc:'BOSS 2 — PHASE 2 — invisible + lethal'},
+   ]},
+  // ── WORLD 4: SPACE COASTER ── (lv10-11 + final)
+  {name:'LVL 10',diff:4,dlbl:'INSANE',world:3,
+   enemies:[
+     {pi:0,hp:195,sM:1.28,aM:1.32,lives:3,ag:.92,react:2,title:'VACUUM JET OMEGA',desc:'3 lives — unstoppable suck!'},
+     {pi:5,hp:188,sM:1.25,aM:1.30,lives:2,ag:.90,react:2,title:'SOCK OVERLORD',desc:'Max cloud coverage!'},
+     {pi:4,hp:182,sM:1.22,aM:1.28,lives:2,ag:.89,react:3,title:'CHANNEL DESTROYER',desc:'Bomb tsunami incoming!'},
+   ]},
+  {name:'LVL 11',diff:4,dlbl:'INSANE',world:3,
+   enemies:[
+     {pi:1,hp:205,sM:1.32,aM:1.38,lives:3,ag:.93,react:2,title:'ULTRA FRY GOD',desc:'Infinite fry storm!'},
+     {pi:2,hp:198,sM:1.35,aM:1.40,lives:3,ag:.94,react:2,title:'PHANTOM HEEL',desc:'You can barely see it!'},
+     {pi:3,hp:210,sM:1.30,aM:1.35,lives:3,ag:.92,react:2,title:'FIDGET OVERLORD',desc:'Spin shield + rapid fire!'},
+   ]},
+  {name:'FINAL BOSS',diff:4,dlbl:'INSANE',world:3,boss:true,
+   enemies:[
+     {pi:3,hp:290,sM:1.42,aM:1.52,lives:3,ag:.94,react:2,title:'🌀💥 OMEGA FIDGET PRIME',desc:'FINAL 1/4 — SPIN APOCALYPSE'},
+     {pi:0,hp:275,sM:1.45,aM:1.55,lives:3,ag:.96,react:2,title:'🧹🌪️ SUPER VACUUM GOD',desc:'FINAL 2/4 — SUCKS THE UNIVERSE'},
+     {pi:2,hp:265,sM:1.48,aM:1.58,lives:3,ag:.97,react:1,title:'👠💀 GHOST HEEL SUPREME',desc:'FINAL 3/4 — INVISIBLE DEATH'},
+     {pi:5,hp:320,sM:1.55,aM:1.65,lives:4,ag:.99,react:1,title:'🧦☠️ GOD SOCK ETERNAL',desc:'FINAL 4/4 — ALL HOPE IS LOST'},
+   ]},
+];
+
+const PUTYPES=[
+  {em:'💺',nm:'WHOOPEE BOMB',col:'#ff66ff',eff:'whoopee'},
+  {em:'🍝',nm:'SPAGHETTI LASSO',col:'#ff9900',eff:'lasso'},
+  {em:'✨',nm:'GLITTER BOMB',col:'#ff44ff',eff:'glitter'},
+  {em:'🧲',nm:'MAGNET SLIPPER',col:'#00ccff',eff:'magnet'},
+  {em:'🤳',nm:'SELFIE MISSILE',col:'#ff2255',eff:'selfie'},
+  {em:'❤️',nm:'REPAIR KIT',col:'#ff4466',eff:'heal'},
+];
+
+// ── STATE ────────────────────────────────────────
+let gState='title';
+let selPlane=0,selWorld=0,level=0,totalScore=0;
+let eQueue=[],enemy=null,player=null;
+let bullets=[],eBullets=[],parts=[],pups=[],ftxts=[],confetti=[],bgStars=[];
+let fc=0,shake=0,flashT=0,flashC='#fff';
+let puTimer=0,bgScrollX=0;
+
+// ── PLANE FACTORY ────────────────────────────────
+const mkPlane=(pi,side,ov={})=>({
+  x:side===0?130:670, y:LH/2,
+  vx:0,vy:0,
+  facing:side===0?1:-1,
+  hp:100,maxHp:100,lives:3,
+  planeIdx:pi,
+  state:'fly',stTimer:0,
+  hitStun:0,inv:0,
+  shootCD:0,spCD:0,
+  combo:0,comboT:0,spCh:0,
+  ragVx:0,ragVy:0,ragA:0,
+  isDead:false,deathT:0,
+  isPlayer:side===0,
+  ai:null,spdMult:1,atkMult:1,
+  aiCD:0,
+  // effects
+  invisible:0,spinShield:0,
+  barrelRollCD:0,barrelRollT:0,barrelRollDir:1,
+  highFiveCD:0,
+  victory:false,
+  ejectT:0,
+  wobble:0,wobbleDir:1,
+  ...ov,
+});
+
+// ── INPUT ────────────────────────────────────────
+const K={};
+addEventListener('keydown',e=>{
+  if(!K[e.code]){K[e.code]=true;onPress(e.code);}
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+});
+addEventListener('keyup',e=>K[e.code]=false);
+function onPress(c){
+  if(gState!=='playing')return;
+  if(c==='KeyJ'||c==='KeyZ') doShoot(player);
+  if(c==='KeyK'||c==='KeyX') doSpecial(player);
+  if(c==='Space') doBarrelRoll(player);
+  if(c==='KeyH') doHighFive(player);
+}
+function mbHold(id,code){
+  const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();K[code]=true;onPress(code);});
+  el.addEventListener('pointerup',()=>K[code]=false);
+  el.addEventListener('pointerleave',()=>K[code]=false);
+}
+mbHold('mb-up','ArrowUp');mbHold('mb-dn','ArrowDown');
+mbHold('mb-lt','ArrowLeft');mbHold('mb-rt','ArrowRight');
+document.getElementById('mb-shoot').addEventListener('pointerdown',e=>{e.preventDefault();doShoot(player);});
+document.getElementById('mb-sp').addEventListener('pointerdown',e=>{e.preventDefault();doSpecial(player);});
+document.getElementById('mb-roll').addEventListener('pointerdown',e=>{e.preventDefault();doBarrelRoll(player);});
+
+// ── AUDIO ────────────────────────────────────────
+let _ac=null;
+const gac=()=>{if(!_ac)_ac=new(AudioContext||webkitAudioContext)();if(_ac.state==='suspended')_ac.resume();return _ac;};
+const beep=(f,t='square',d=.1,v=.18)=>{try{const c=gac(),o=c.createOscillator(),g=c.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d);}catch(e){}};
+const sShoot=()=>beep(440,'square',.06,.22);
+const sHit=  ()=>{beep(180,'sawtooth',.1,.35);};
+const sExpl= ()=>{beep(80,'sawtooth',.08,.4);beep(120,'sawtooth',.14,.3);};
+const sSpec= ()=>{[500,700,1000,1400].forEach((f,i)=>setTimeout(()=>beep(f,'square',.08,.24),i*45));};
+const sRoll= ()=>{beep(660,'sine',.05,.2);setTimeout(()=>beep(880,'sine',.05,.2),60);};
+const sKO=   ()=>{[380,320,240,160,80].forEach((f,i)=>setTimeout(()=>beep(f,'sawtooth',.16,.44),i*65));};
+const sWin=  ()=>{[523,659,784,1047,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,'sine',.18,.32),i*100));};
+const sLvl=  ()=>{[784,880,1047,1175].forEach((f,i)=>setTimeout(()=>beep(f,'square',.1,.25),i*88));};
+const sCombo=(n)=>beep(180+n*90,'square',.07,.28);
+const sPU=   ()=>{beep(880,'sine',.07,.22);setTimeout(()=>beep(1320,'sine',.1,.22),50);};
+
+// ── FX ───────────────────────────────────────────
+const addP=(x,y,em,vx,vy,life=45,sz=18,isSpark=false,col='#ff0')=>
+  parts.push({x,y,vx,vy,life,ml:life,em,sz,rot:Math.random()*Math.PI*2,rv:(Math.random()-.5)*.28,isSpark,col});
+function burst(x,y,ems,n=8,sp=5){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=sp*(.4+Math.random());
+    addP(x,y,ems[Math.floor(Math.random()*ems.length)],Math.cos(a)*s,Math.sin(a)*s,36+Math.random()*28,16+Math.random()*12);}
+}
+function spk(x,y,col){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*7;addP(x,y,null,Math.cos(a)*s,Math.sin(a)*s,16,3+Math.random()*5,true,col);}}
+function fm(x,y,txt,col='#ffe600',sz=14){ftxts.push({x,y,txt,col,sz,life:75,vy:-1.3});}
+function spawnPU(){
+  const t=PUTYPES[Math.floor(Math.random()*PUTYPES.length)];
+  pups.push({x:100+Math.random()*(LW-200),y:80+Math.random()*(LH-180),
+    ...t,alive:true,bob:Math.random()*Math.PI*2,vel:{x:(Math.random()-.5)*1.5,y:(Math.random()-.5)*1}});
+}
+
+// ── SHOOTING & SPECIALS ──────────────────────────
+function doShoot(f){
+  if(!f||f.isDead||f.shootCD>0)return;
+  const P=PLANES[f.planeIdx];
+  f.shootCD=16;
+  sShoot();
+  const bx=f.x+f.facing*28,by=f.y;
+  bullets.push({x:bx,y:by,vx:f.facing*12*(f.spdMult||1),vy:0,em:P.bulletEm,
+    owner:'player',life:60,dmg:(P.atk*(f.atkMult||1))|0,sz:18});
+  addP(bx,by,'💨',f.facing*-3,0,10,10);
+}
+
+function doEnemyShoot(f){
+  if(!f||f.isDead||f.shootCD>0||!player)return;
+  const P=PLANES[f.planeIdx];
+  const ag=f.ai.ag;
+  // Harder enemies shoot faster and lead the target better
+  f.shootCD=Math.max(6,(22-ag*14))|0;
+  const bx=f.x+f.facing*28,by=f.y;
+  const dx=player.x-f.x,dy=player.y-f.y;
+  const dist=Math.hypot(dx,dy)||1;
+  // Lead prediction: harder AIs predict where player will be
+  const leadX=dx + player.vx*ag*8;
+  const leadY=dy + player.vy*ag*6;
+  const leadDist=Math.hypot(leadX,leadY)||1;
+  const speed=(11+ag*5)*(f.spdMult||1);
+  const dmg=(P.atk*(f.atkMult||1))|0;
+  // High aggression enemies fire 2 bullets (spread) occasionally
+  const multiShot=ag>0.80&&Math.random()<0.35;
+  eBullets.push({x:bx,y:by,vx:leadX/leadDist*speed,vy:leadY/leadDist*speed*0.55,
+    em:P.bulletEm,owner:'enemy',life:80,dmg,sz:18});
+  if(multiShot){
+    eBullets.push({x:bx,y:by+12,vx:leadX/leadDist*speed*.95,vy:leadY/leadDist*speed*.55+2,
+      em:P.bulletEm,owner:'enemy',life:80,dmg:dmg*.7|0,sz:15});
+    eBullets.push({x:bx,y:by-12,vx:leadX/leadDist*speed*.95,vy:leadY/leadDist*speed*.55-2,
+      em:P.bulletEm,owner:'enemy',life:80,dmg:dmg*.7|0,sz:15});
+  }
+}
+
+function doSpecial(f){
+  if(!f||f.isDead||f.spCD>0||f.spCh<65)return;
+  const P=PLANES[f.planeIdx];
+  f.spCh=0;f.spCD=65;
+  sSpec();shake=10;flashT=5;flashC=P.col;
+  const target=f.isPlayer?enemy:player;
+
+  if(P.sp==='suck'){
+    // Vacuum: pull enemy toward you for 1.5s
+    if(target&&!target.isDead){
+      target.vx=f.facing*-8;target.vy*=.5;
+      fm(f.x,f.y-45,'SUCTION!! 🌪️','#888',13);
+      burst(f.x,f.y,['💨','🌀','🍃'],10,7);
+    }
+  } else if(P.sp==='burst'){
+    // 5-way shot
+    const burstArr=f.isPlayer?bullets:eBullets;
+    for(let i=-2;i<=2;i++) burstArr.push({x:f.x+f.facing*25,y:f.y,
+      vx:f.facing*11,vy:i*2.5,em:'🍟',owner:f.isPlayer?'player':'enemy',life:55,dmg:P.atk*.8|0,sz:16});
+    fm(f.x,f.y-45,'FRY STORM!! 🍟','#ff9900',14);
+  } else if(P.sp==='stealth'){
+    f.invisible=120;f.vx=f.facing*10;
+    fm(f.x,f.y-45,'GOING INVISIBLE!! 👠','#ff66cc',13);
+    addP(f.x,f.y,'✨',0,-3,25,20);
+  } else if(P.sp==='spin'){
+    f.spinShield=90;shake=8;
+    burst(f.x,f.y,['🌀','💫','⭐'],14,9);
+    fm(f.x,f.y-45,'SPIN ATTACK!! 🌀','#00ccff',14);
+    if(target&&!target.isDead&&Math.abs(target.x-f.x)<120&&Math.abs(target.y-f.y)<80){
+      hitPlane(target,f,P.atk*1.8|0,'🌀');
+    }
+  } else if(P.sp==='bombs'){
+    for(let i=0;i<3;i++) setTimeout(()=>{
+      if(!f||!target)return;
+      const bArr=f.isPlayer?bullets:eBullets;
+      bArr.push({x:f.x+(Math.random()-.5)*60,y:f.y-20,vx:(Math.random()-.5)*3,vy:3,
+        em:'💣',owner:f.isPlayer?'player':'enemy',life:80,dmg:P.atk*1.2|0,sz:22,isBomb:true});
+    },i*180);
+    fm(f.x,f.y-45,'BOMB BARRAGE!! 📺','#334455',13);
+  } else if(P.sp==='cloud'){
+    // Smelly cloud that persists
+    const cloudArr=f.isPlayer?bullets:eBullets;
+    for(let i=0;i<6;i++) cloudArr.push({x:f.x+(Math.random()-.5)*40,y:f.y+(Math.random()-.5)*30,
+      vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1,em:'☁️',
+      owner:f.isPlayer?'player':'enemy',life:120,dmg:4,sz:28,isCloud:true});
+    fm(f.x,f.y-45,'TOXIC CLOUD!! 🧦','#cc9900',13);
+  }
+  burst(f.x,f.y,[P.specialEm,'✨','💥'],8,6);
+}
+
+function doBarrelRoll(f){
+  if(!f||f.isDead||f.barrelRollCD>0)return;
+  f.barrelRollCD=55;f.barrelRollT=20;f.barrelRollDir=f.facing;
+  sRoll();
+  fm(f.x,f.y-40,'BARREL ROLL!! 💫','#ffe600',13);
+  addP(f.x,f.y,'💫',0,-2,20,22);
+  // Roll makes you invincible briefly
+  f.inv=Math.max(f.inv,20);
+}
+
+function doHighFive(f){
+  if(!f||f.isDead||f.highFiveCD>0||!enemy)return;
+  f.highFiveCD=90;
+  const dist=Math.hypot(enemy.x-f.x,enemy.y-f.y);
+  if(dist<100){
+    // Comic high-five — both get stunned and laugh
+    f.hitStun=25;enemy.hitStun=25;
+    fm((f.x+enemy.x)/2,(f.y+enemy.y)/2,'HIGH-FIVE!! 🤚','#ffe600',16);
+    burst((f.x+enemy.x)/2,(f.y+enemy.y)/2,['🤚','⭐','💥'],12,8);
+    shake=8;sKO();
+  } else {
+    fm(f.x,f.y-40,'TOO FAR!! 😅','#888',12);
+  }
+}
+
+// ── HIT PLANE ────────────────────────────────────
+function hitPlane(f,att,dmg,em){
+  if(!f||f.inv>0||f.isDead)return;
+  // Barrel roll = invincible
+  if(f.barrelRollT>0){
+    fm(f.x,f.y-42,'DODGED!! 💫','#ffe600',11);return;
+  }
+  f.hp=Math.max(0,f.hp-dmg);
+  f.hitStun=12+(dmg/5)|0;f.state='hurt';f.stTimer=f.hitStun;
+  f.vx+=att.facing*dmg*.18;f.vy-=dmg*.08;
+  f.inv=8;
+  sHit();spk(f.x,f.y,'#ffee88');
+  burst(f.x,f.y,[em,'💢','🔥'],5,5);
+  fm(f.x,f.y-48,'-'+dmg,'#ff3344',11);
+  shake=4;
+  // Charge attacker special
+  att.spCh=Math.min(100,att.spCh+(f.isPlayer?15:20));
+  if(att.isPlayer){att.combo++;att.comboT=75;if(att.combo>1){fm(att.x,att.y-55,att.combo+'x COMBO!!','#ffe600',12);sCombo(att.combo);}}
+  updateHUD();
+  if(f.hp<=0) crashPlane(f);
+}
+
+function crashPlane(f){
+  if(!f||f.isDead)return;
+  f.isDead=true;f.state='crash';
+  f.ragVx=(Math.random()-.5)*12;f.ragVy=-8-Math.random()*6;f.ragA=f.facing*.15;
+  f.deathT=f.isPlayer?150:120;
+  sExpl();sKO();
+  shake=22;flashT=12;flashC=f.isPlayer?'#ff0000':'#00ff88';
+  burst(f.x,f.y,['💥','🔥','💢','🌟','✨'],18,11);
+  fm(f.x,f.y-72,f.isPlayer?'EJECTING!! 🦕':'SHOT DOWN!! 💥',f.isPlayer?'#ff2233':'#00ff88',17);
+  // Eject pilot on inflatable dinosaur
+  f.ejectT=80;
+  for(let i=0;i<35;i++) confetti.push({
+    x:f.x+(Math.random()-.5)*60,y:f.y,
+    vx:(Math.random()-.5)*11,vy:-4-Math.random()*8,
+    col:['#ff00cc','#ffe600','#00f5ff','#ff6a00','#00ff88'][Math.floor(Math.random()*5)],
+    sz:5+Math.random()*9,rot:Math.random()*360,rv:(Math.random()-.5)*13,life:85,
+  });
+}
+
+// ── POWERUP EFFECT ───────────────────────────────
+function applyPU(f,pu){
+  sPU();burst(f.x,f.y,[pu.em,'⭐','✨'],8,6);fm(f.x,f.y-55,pu.nm+'!!',pu.col,11);
+  switch(pu.eff){
+    case 'heal':f.hp=Math.min(f.maxHp,f.hp+35);updateHUD();break;
+    case 'whoopee':
+      if(enemy&&!enemy.isDead){enemy.vx*=-1;enemy.vy=-5;enemy.hitStun=30;
+        fm(enemy.x,enemy.y-55,'PFFFFT!! 💺','#ff66ff',13);shake=9;}break;
+    case 'lasso':
+      if(enemy&&!enemy.isDead){enemy.vx=-enemy.vx;enemy.hitStun=35;
+        fm(enemy.x,enemy.y-50,'LASSOED!! 🍝','#ff9900',13);}break;
+    case 'glitter':
+      shake=15;
+      if(enemy&&!enemy.isDead){hitPlane(enemy,f,40,'✨');
+        fm(enemy.x,enemy.y-55,'GLITTERED!! ✨','#ff44ff',13);}
+      burst(f.x,f.y,['✨','💫','🌟'],16,10);break;
+    case 'magnet':
+      if(enemy&&!enemy.isDead){enemy.vy+=5;
+        fm(enemy.x,enemy.y-50,'LANDING GEAR STOLEN!! 🧲','#00ccff',11);}break;
+    case 'selfie':
+      if(enemy&&!enemy.isDead){enemy.hitStun=50;enemy.state='selfie';
+        fm(enemy.x,enemy.y-55,'SELFIE TIME!! 🤳 😱','#ff2255',13);shake=8;
+        addP(enemy.x,enemy.y,'🤳',0,-3,30,22);}break;
+    case 'spcharge':f.spCh=Math.min(100,f.spCh+55);break;
+  }
+}
+
+// ── SMART AI ─────────────────────────────────────
+function runAI(f,target){
+  if(!f||!target||f.isDead)return;
+  const ai=f.ai;if(!ai)return;
+  if(f.aiCD>0){f.aiCD--;return;}
+  f.aiCD=Math.max(1,ai.react|0);
+  if(f.hitStun>0)return;
+
+  const dx=target.x-f.x,dy=target.y-f.y;
+  const dist=Math.hypot(dx,dy);
+  const ag=ai.ag;
+  const ms=PLANES[f.planeIdx].spd*(f.spdMult||1);
+
+  f.facing=dx>0?1:-1;
+
+  // Special when charged — harder AIs fire sooner and more often
+  if(f.spCh>=65&&f.spCD<=0&&dist<400&&Math.random()<ag*.20+.05){
+    doSpecial(f);return;
+  }
+
+  // Shoot — always try when cooldown is ready
+  if(f.shootCD<=0&&Math.random()<ag*.22+.08){doEnemyShoot(f);}
+
+  // Chase — direct velocity toward player (aerial, both axes)
+  const chaseStrength=ag*.90+.20;
+  const targetVx=dx/dist*ms*chaseStrength;
+  const targetVy=dy/dist*ms*chaseStrength*.85;
+  // Harder enemies snap to direction faster
+  const snapRate=0.15+ag*0.15;
+  f.vx+=(targetVx-f.vx)*snapRate;
+  f.vy+=(targetVy-f.vy)*snapRate;
+
+  // Barrel roll dodge: dodge incoming bullets or randomly
+  const incomingBullet=bullets.some(b=>Math.abs(b.x-f.x)<120&&Math.abs(b.y-f.y)<50);
+  if(f.barrelRollCD<=0&&(incomingBullet||Math.random()<ag*.06)){
+    f.barrelRollCD=45;f.barrelRollT=20;f.barrelRollDir=f.facing;f.inv=Math.max(f.inv,20);
+  }
+
+  // Strafe: at very close range, dodge up/down to avoid player fire
+  if(dist<100&&Math.random()<ag*.08){
+    f.vy+=(Math.random()>0.5?1:-1)*ms*0.5;
+  }
+
+  // Speed cap
+  f.vx=Math.max(-ms*1.1,Math.min(ms*1.1,f.vx));
+  f.vy=Math.max(-ms*.9,Math.min(ms*.9,f.vy));
+}
+
+// ── PHYSICS UPDATE ───────────────────────────────
+function updPlane(f){
+  if(!f)return;
+  if(f.isDead){
+    f.x+=f.ragVx;f.y+=f.ragVy;f.ragVy+=.25;f.ragVx*=.97;f.ragA+=f.ragVx*.04;
+    f.deathT--;
+    if(f.ejectT>0){f.ejectT--;} // pilot ejecting animation timer
+    if(f.deathT<=0){
+      if(f.isPlayer){
+        f.lives--;document.getElementById('pLives').textContent='✈'.repeat(Math.max(0,f.lives));
+        if(f.lives<=0){doGameOver();return;}
+        // Respawn
+        f.isDead=false;f.state='fly';f.hp=100;f.x=130;f.y=LH/2;
+        f.vx=2;f.vy=0;f.ragA=0;f.hitStun=0;f.inv=100;f.combo=0;f.comboT=0;
+        f.spinShield=0;f.invisible=0;f.barrelRollT=0;
+        updateHUD();fm(f.x,f.y-50,'BACK IN THE SKY!','#00f5ff',12);
+        burst(f.x,f.y,['✈️','⭐','✨'],8,5);
+      } else {
+        f.lives--;document.getElementById('eLives').textContent='✈'.repeat(Math.max(0,f.lives));
+        if(f.lives<=0){advEnemy();return;}
+        f.isDead=false;f.state='fly';f.hp=f.maxHp;f.x=670;f.y=LH/2;
+        f.vx=-2;f.vy=0;f.ragA=0;f.hitStun=0;f.inv=70;f.spinShield=0;f.invisible=0;f.barrelRollT=0;
+        updateHUD();fm(f.x,f.y-50,'BACK IN THE SKY!!','#ff3344',11);
+      }
+    }
+    return;
+  }
+
+  // Timers
+  if(f.inv>0)f.inv--;
+  if(f.hitStun>0)f.hitStun--;
+  if(f.shootCD>0)f.shootCD--;
+  if(f.spCD>0)f.spCD--;
+  if(f.barrelRollCD>0)f.barrelRollCD--;
+  if(f.barrelRollT>0)f.barrelRollT--;
+  if(f.highFiveCD>0)f.highFiveCD--;
+  if(f.spinShield>0)f.spinShield--;
+  if(f.invisible>0)f.invisible--;
+  if(f.stTimer>0){f.stTimer--;if(f.stTimer===0&&['hurt','selfie'].includes(f.state))f.state='fly';}
+  if(f.comboT>0){f.comboT--;if(f.comboT===0)f.combo=0;}
+  f.spCh=Math.min(100,f.spCh+.1);
+  if(f.isPlayer){
+    const spEl=document.getElementById('pSP');
+    spEl.style.width=f.spCh+'%';
+    spEl.style.background=f.spCh>=65?'linear-gradient(90deg,#fff,#ffe600)':'var(--ye)';
+    // Show combo/ready text
+    const cEl=document.getElementById('pCombo');
+    if(f.combo>1) cEl.textContent=f.combo+'x COMBO!!';
+    else if(f.spCh>=65) cEl.textContent='⚡ SPECIAL READY!';
+    else cEl.textContent='';
+  } else {
+    document.getElementById('eSP').style.width=f.spCh+'%';
+    runAI(f,player);
+  }
+
+  // Player controls (smooth aerial movement)
+  if(f.isPlayer&&f.hitStun<4){
+    const P=PLANES[f.planeIdx];
+    const spd=P.spd;
+    if(K['ArrowLeft']||K['KeyA'])  f.vx=Math.max(f.vx-1.2,-spd);
+    else if(K['ArrowRight']||K['KeyD']) f.vx=Math.min(f.vx+1.2,spd);
+    else f.vx*=.88;
+    if(K['ArrowUp']||K['KeyW'])    f.vy=Math.max(f.vy-1.0,-spd*.8);
+    else if(K['ArrowDown']||K['KeyS']) f.vy=Math.min(f.vy+1.0,spd*.8);
+    else f.vy*=.88;
+    if(Math.abs(f.vx)<.15)f.vx=0;
+    if(Math.abs(f.vy)<.15)f.vy=0;
+  } else if(!f.isPlayer){
+    f.vx*=.94;f.vy*=.94;
+  }
+
+  // Barrel roll override
+  if(f.barrelRollT>0){
+    f.vx=f.barrelRollDir*PLANES[f.planeIdx].spd*1.6;
+  }
+
+  // Wobble for visual
+  f.wobble+=.12;
+
+  f.x+=f.vx;f.y+=f.vy;
+
+  // World bounds with wrap-around feel (bounce off edges)
+  const pad=40;
+  if(f.x<pad){f.x=pad;f.vx=Math.abs(f.vx)*0.6;}
+  if(f.x>LW-pad){f.x=LW-pad;f.vx=-Math.abs(f.vx)*0.6;}
+  if(f.y<pad){f.y=pad;f.vy=Math.abs(f.vy)*0.5;}
+  if(f.y>LH-pad){f.y=LH-pad;f.vy=-Math.abs(f.vy)*0.5;}
+
+  // Powerup collect (player only)
+  if(f.isPlayer){
+    for(const pu of pups){
+      if(!pu.alive)continue;
+      if(Math.abs(f.x-pu.x)<38&&Math.abs(f.y-pu.y)<38){pu.alive=false;applyPU(f,pu);}
+    }
+    // Victory dance when enemy dead and player alive
+    if(enemy&&enemy.isDead&&enemy.lives<=0&&!f.isDead&&!f.victory){
+      f.victory=true;sWin();
+      fm(f.x,f.y-60,'VICTORY DANCE!! 🕺🎆','#ffe600',16);
+      burst(f.x,f.y,['🎆','🎇','⭐','🏆','🎉'],20,10);
+    }
+  }
+}
+
+// ── BULLET UPDATE ────────────────────────────────
+function updBullets(){
+  // Process each array separately so we never confuse ownership
+  for(const arr of [bullets,eBullets]){
+    for(let i=arr.length-1;i>=0;i--){
+      const b=arr[i];
+      b.x+=b.vx;b.y+=b.vy;
+      b.life--;
+      if(b.isBomb&&b.y>LH-60){b.vy=-b.vy*.4;b.vx*=.8;}
+      // Remove off-screen or expired
+      if(b.x<-60||b.x>LW+60||b.y<-60||b.y>LH+60||b.life<=0){arr.splice(i,1);continue;}
+      // Cloud bullets deal damage continuously but with a timer to avoid spam
+      if(b.isCloud){
+        if(!b.tickCD||b.tickCD<=0){
+          b.tickCD=30;
+          const target=b.owner==='player'?enemy:player;
+          const attacker=b.owner==='player'?player:enemy;
+          if(target&&!target.isDead&&target.inv<=0&&attacker){
+            if(Math.abs(b.x-target.x)<44&&Math.abs(b.y-target.y)<44){
+              hitPlane(target,attacker,b.dmg,'☁️');
+            }
+          }
+        } else b.tickCD--;
+        continue;
+      }
+      // Normal bullet hit check
+      const target=b.owner==='player'?enemy:player;
+      const attacker=b.owner==='player'?player:enemy;
+      if(target&&!target.isDead&&target.inv<=0&&attacker){
+        if(Math.abs(b.x-target.x)<36&&Math.abs(b.y-target.y)<36){
+          hitPlane(target,attacker,b.dmg,b.em);
+          burst(b.x,b.y,[b.em,'💥'],4,4);
+          arr.splice(i,1);
+        }
+      }
+    }
+  }
+}
+
+// ── LEVEL FLOW ───────────────────────────────────
+function advEnemy(){
+  if(eQueue.length>0){spawnEnemy();return;}
+  totalScore+=500*(level+1);sLvl();
+  gState='lvlup';parts=[];pups=[];bullets=[];eBullets=[];
+  if(level>=LEVELS.length-1){doWin();return;}
+  const nxt=LEVELS[level+1],ne=nxt.enemies[0];
+  document.getElementById('lvlTitle').textContent='LEVEL '+(level+1)+'/12 CLEAR! ✈️';
+  document.getElementById('lvlSub').textContent='SCORE: '+totalScore+' ◈ LVL '+(level+2)+'/8';
+  document.getElementById('bossBadge').style.display=nxt.boss?'flex':'none';
+  document.getElementById('nextPlaneEm').textContent=PLANES[ne.pi].em;
+  document.getElementById('nextName').textContent=ne.title;
+  const db=document.getElementById('diffBadge');
+  const dcolors={1:'#00ff88',2:'#ffe600',3:'#ff7700',4:'#ff2244'};
+  db.style.color=dcolors[nxt.diff];db.style.borderColor=dcolors[nxt.diff];
+  db.textContent=nxt.dlbl;
+  document.getElementById('nextDesc').textContent=ne.desc;
+  document.getElementById('lvlScore').textContent='';
+  document.getElementById('lvlScreen').classList.remove('off');
+  document.getElementById('hud').style.display='none';
+}
+
+function spawnEnemy(){
+  const ed=eQueue.shift();const P=PLANES[ed.pi];
+  enemy=mkPlane(ed.pi,1,{hp:ed.hp,maxHp:ed.hp,lives:ed.lives,
+    spdMult:ed.sM,atkMult:ed.aM,ai:{ag:ed.ag,react:ed.react}});
+  document.getElementById('eName').textContent=P.em+' '+P.name;
+  document.getElementById('eLives').textContent='✈'.repeat(ed.lives);
+  updateHUD();
+  shake=10;flashT=7;flashC='#ff0033';
+  fm(LW/2,LH/2-28,'FIGHT!! ✈️💥','#ffe600',22);
+}
+
+function startLevel(lvlIdx){
+  level=lvlIdx;
+  const ld=LEVELS[lvlIdx];
+  eQueue=[...ld.enemies].slice(1);
+  const pv=player;
+  player=mkPlane(selPlane,0,{lives:pv?pv.lives:4,score:pv?pv.score||0:0});  // 4 lives for longer campaign
+  player.hp=100;player.inv=80;player.victory=false;
+  enemy=null;parts=[];pups=[];ftxts=[];confetti=[];bullets=[];eBullets=[];fc=0;shake=0;
+  selWorld=ld.world!==undefined?ld.world:selWorld;
+  initBG();
+  document.getElementById('pName').textContent=PLANES[selPlane].em+' '+PLANES[selPlane].name;
+  document.getElementById('worldDisp').textContent=WORLDS[selWorld].em+' '+WORLDS[selWorld].name;
+  document.getElementById('lvlDisp').textContent='LVL '+(lvlIdx+1)+'/12';
+  document.getElementById('pLives').textContent='✈'.repeat(player.lives);
+  document.getElementById('hud').style.display='block';
+  gState='playing';puTimer=0;
+  // Spawn first enemy
+  const fe=ld.enemies[0];const P=PLANES[fe.pi];
+  enemy=mkPlane(fe.pi,1,{hp:fe.hp,maxHp:fe.hp,lives:fe.lives,
+    spdMult:fe.sM,atkMult:fe.aM,ai:{ag:fe.ag,react:fe.react}});
+  document.getElementById('eName').textContent=P.em+' '+P.name;
+  document.getElementById('eLives').textContent='✈'.repeat(fe.lives);
+  updateHUD();
+  setTimeout(()=>{fm(LW/2,LH/2-28,'FIGHT!! ✈️','#ffe600',22);spawnPU();},600);
+}
+
+function doGameOver(){
+  gState='gameover';document.getElementById('hud').style.display='none';
+  document.getElementById('goSub').textContent='SHOT DOWN ON LEVEL '+(level+1)+'/8';
+  document.getElementById('goScore').textContent='SCORE: '+totalScore;
+  document.getElementById('goScreen').classList.remove('off');
+}
+function doWin(){
+  gState='win';document.getElementById('hud').style.display='none';
+  document.getElementById('winScore').textContent='FINAL SCORE: '+totalScore;
+  document.getElementById('winScreen').classList.remove('off');
+  for(let i=0;i<100;i++) confetti.push({
+    x:Math.random()*LW,y:-20,vx:(Math.random()-.5)*10,vy:2+Math.random()*6,
+    col:['#ff00cc','#ffe600','#00f5ff','#ff6a00','#00ff88','#ff3344'][Math.floor(Math.random()*6)],
+    sz:6+Math.random()*11,rot:Math.random()*360,rv:(Math.random()-.5)*14,life:999,
+  });
+}
+
+// ── HUD ──────────────────────────────────────────
+function updateHUD(){
+  if(!player||!enemy)return;
+  document.getElementById('pHP').style.width=Math.max(0,player.hp/player.maxHp*100)+'%';
+  document.getElementById('eHP').style.width=Math.max(0,enemy.hp/enemy.maxHp*100)+'%';
+  document.getElementById('scoreDisp').textContent=totalScore;
+  // pCombo is updated in updPlane each frame
+}
+
+// ── BACKGROUND ───────────────────────────────────
+function initBG(){
+  bgStars=[];
+  const w=WORLDS[selWorld];
+  for(let i=0;i<80;i++) bgStars.push({
+    x:Math.random()*LW,y:Math.random()*LH,
+    sp:.08+Math.random()*.3,
+    col:['#fff','#ff9900','#ff66cc','#00ccff','#ffe600'][Math.floor(Math.random()*5)],
+    al:.04+Math.random()*.15,sz:1+Math.floor(Math.random()*3),
+    em:null,
+  });
+  // World-specific deco
+  const deco=w.deco;
+  for(let i=0;i<12;i++) bgStars.push({
+    x:Math.random()*LW,y:Math.random()*LH,
+    sp:.12+Math.random()*.25,
+    col:'#fff',al:.18+Math.random()*.2,sz:1,
+    em:deco[Math.floor(Math.random()*deco.length)],
+    sz2:28+Math.random()*24,bobPhase:Math.random()*Math.PI*2,
+  });
+}
+initBG();
+
+function drawBG(){
+  const w=WORLDS[selWorld];
+  bgScrollX+=.3;
+  const bg=ctx.createLinearGradient(0,0,0,LH);
+  bg.addColorStop(0,w.bg0);bg.addColorStop(1,w.bg1);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,LW,LH);
+
+  // Subtle hex grid overlay
+  ctx.strokeStyle=w.accent+'18';ctx.lineWidth=1;
+  const gridSz=50;
+  for(let x=-(bgScrollX%gridSz);x<LW;x+=gridSz)
+    for(let y=0;y<LH;y+=gridSz){ctx.beginPath();ctx.rect(x,y,gridSz,gridSz);ctx.stroke();}
+
+  // Background elements
+  bgStars.forEach(s=>{
+    s.x-=s.sp;if(s.x<-40)s.x=LW+40;
+    if(s.em){
+      s.bobPhase=(s.bobPhase||0)+.02;
+      const by=s.y+Math.sin(s.bobPhase)*12;
+      ctx.globalAlpha=s.al;
+      ctx.font=s.sz2+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s.em,s.x,by);
+    } else {
+      ctx.fillStyle=s.col;ctx.globalAlpha=s.al;
+      ctx.fillRect(s.x,s.y,s.sz,s.sz);
+    }
+  });ctx.globalAlpha=1;
+
+  // World-specific ground/horizon
+  ctx.fillStyle=w.groundCol+'88';
+  ctx.fillRect(0,LH-30,LW,30);
+  ctx.fillStyle=w.groundCol;
+  ctx.fillRect(0,LH-12,LW,12);
+  // Horizon glow
+  const hg=ctx.createLinearGradient(0,LH-40,0,LH-10);
+  hg.addColorStop(0,'transparent');hg.addColorStop(1,w.accent+'44');
+  ctx.fillStyle=hg;ctx.fillRect(0,LH-40,LW,30);
+}
+
+// ── DRAW PLANE ───────────────────────────────────
+function drawPlane(f){
+  if(!f)return;
+  const P=PLANES[f.planeIdx];
+  ctx.save();
+
+  // Invisible effect
+  if(f.invisible>0){ctx.globalAlpha=.22+Math.sin(fc*.3)*.1;}
+  // Hit flash
+  else if(f.inv>0&&Math.floor(fc/4)%2===0){ctx.globalAlpha=.3;}
+
+  if(f.isDead){
+    // Ragdoll crash
+    ctx.translate(f.x,f.y);ctx.rotate(f.ragA);
+    ctx.font='38px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(P.em,0,0);
+    // Eject pilot on dino
+    if(f.ejectT>30){
+      ctx.font='22px serif';
+      ctx.fillText('🦕',f.facing*-25,-30-((80-f.ejectT)*0.8));
+      ctx.font='13px serif';ctx.fillText('😱',-5,-50-((80-f.ejectT)*0.8));
+    }
+    ctx.font='18px serif';ctx.fillText('💥',20,-18);
+    ctx.restore();return;
+  }
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(f.x,f.y+28,20,5,0,0,Math.PI*2);ctx.fill();
+
+  // Wobble + barrel roll transform
+  const rollAngle=f.barrelRollT>0?(f.barrelRollT/20)*f.barrelRollDir*.8:0;
+  const bobY=Math.sin(f.wobble)*(f.state==='hurt'?5:2.5);
+  const tiltAngle=(f.vy*.06)+rollAngle;
+
+  ctx.translate(f.x,f.y+bobY);
+  ctx.scale(f.facing,1);
+  ctx.rotate(tiltAngle);
+
+  // Neon glow
+  ctx.shadowColor=P.col;
+  ctx.shadowBlur=f.spinShield>0?22:f.state==='hurt'?12:6;
+
+  // Plane body (pixel-art style rectangles)
+  const pc=P.col;
+  // Wing
+  ctx.fillStyle=shadeC(pc,-.2);
+  ctx.beginPath();ctx.moveTo(-8,4);ctx.lineTo(20,4);ctx.lineTo(24,14);ctx.lineTo(-14,14);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(20,-4);ctx.lineTo(24,-14);ctx.lineTo(-14,-14);ctx.closePath();ctx.fill();
+  // Fuselage
+  ctx.fillStyle=pc;ctx.fillRect(-24,-10,52,20);
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.5;ctx.strokeRect(-24,-10,52,20);
+  // Fuselage shine
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-22,-8,24,6);
+  // Nose
+  ctx.fillStyle=shadeC(pc,.15);ctx.beginPath();ctx.moveTo(28,-6);ctx.lineTo(36,0);ctx.lineTo(28,6);ctx.closePath();ctx.fill();
+  // Tail fin
+  ctx.fillStyle=shadeC(pc,-.15);ctx.beginPath();ctx.moveTo(-24,-10);ctx.lineTo(-32,-20);ctx.lineTo(-20,-10);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-24,10);ctx.lineTo(-32,18);ctx.lineTo(-20,10);ctx.closePath();ctx.fill();
+  // Engine glow
+  const eg=ctx.createRadialGradient(-24,0,0,-24,0,8);
+  eg.addColorStop(0,pc+'dd');eg.addColorStop(1,'transparent');
+  ctx.fillStyle=eg;ctx.beginPath();ctx.arc(-24,0,8,0,Math.PI*2);ctx.fill();
+
+  ctx.shadowBlur=0;
+
+  // Pilot emoji (head above cockpit)
+  ctx.font='26px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(P.em,4,-18);
+
+  // Spin shield visual
+  if(f.spinShield>0){
+    ctx.globalAlpha=(f.spinShield/90)*.6;
+    ctx.strokeStyle='#00ccff';ctx.lineWidth=3;ctx.shadowColor='#00ccff';ctx.shadowBlur=14;
+    ctx.beginPath();ctx.arc(0,0,30+Math.sin(fc*.3)*4,0,Math.PI*2);ctx.stroke();
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+  }
+
+  // Special state
+  if(f.state==='selfie'){ctx.font='20px serif';ctx.fillText('🤳',14,-28);}
+
+  // HP bar above plane
+  const bw=48,bh=5,pct=f.hp/f.maxHp;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(-bw/2,-48,bw,bh);
+  ctx.fillStyle=pct>.55?'#00ff88':pct>.25?'#ffaa00':'#ff2244';
+  ctx.fillRect(-bw/2,-48,bw*pct,bh);
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.strokeRect(-bw/2,-48,bw,bh);
+  // SP bar
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-bw/2,-42,bw,3);
+  ctx.fillStyle=f.spCh>=65?'#ffe600':'#443300';ctx.fillRect(-bw/2,-42,bw*(f.spCh/100),3);
+
+  ctx.restore();
+
+  // Attack HB flash
+  if(f.atkHB&&f.atkHB.frames>0){ctx.save();ctx.globalAlpha=.2;ctx.fillStyle='#fff';ctx.fillRect(f.atkHB.x-25,f.atkHB.y-18,50,36);ctx.restore();}
+}
+
+function shadeC(hex,p){
+  const n=parseInt((hex||'#888888').replace('#',''),16)||0;
+  const r=Math.min(255,Math.max(0,((n>>16)&255)*(1+p))|0);
+  const g=Math.min(255,Math.max(0,((n>>8)&255)*(1+p))|0);
+  const b=Math.min(255,Math.max(0,(n&255)*(1+p))|0);
+  return`rgb(${r},${g},${b})`;
+}
+
+function drawBullets(){
+  const all=[...bullets,...eBullets];
+  for(const b of all){
+    if(b.life<=0)continue;
+    ctx.save();
+    const a=Math.min(1,b.life/20);ctx.globalAlpha=a;
+    if(b.isCloud){
+      ctx.font=(b.sz*(b.life/b.ml||1)+12)+'px serif';
+      ctx.globalAlpha=a*.5;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(b.em,b.x,b.y);
+    } else {
+      ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.vy,b.vx));
+      ctx.font=b.sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(b.em,0,0);
+    }
+    ctx.restore();
+  }
+}
+
+function drawPUps(){
+  for(const pu of pups){
+    if(!pu.alive)continue;
+    pu.bob+=.065;pu.x+=pu.vel.x;pu.y+=pu.vel.y;
+    if(pu.x<30||pu.x>LW-30)pu.vel.x*=-1;
+    if(pu.y<30||pu.y>LH-80)pu.vel.y*=-1;
+    const by=pu.y+Math.sin(pu.bob)*6;
+    ctx.beginPath();ctx.arc(pu.x,by,20,0,Math.PI*2);
+    ctx.fillStyle=pu.col+'22';ctx.fill();
+    ctx.strokeStyle=pu.col;ctx.lineWidth=2;ctx.stroke();
+    ctx.font='22px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pu.em,pu.x,by);
+    ctx.font='6px "Press Start 2P",monospace';ctx.fillStyle=pu.col;ctx.fillText(pu.nm,pu.x,by+28);
+  }
+}
+
+function drawParts(){
+  for(const p of parts){const a=p.life/p.ml;ctx.save();ctx.globalAlpha=a;
+    if(p.isSpark){ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.sz*a,0,Math.PI*2);ctx.fill();}
+    else{ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.font=p.sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.em,0,0);}
+    ctx.restore();
+  }ctx.globalAlpha=1;
+}
+
+function drawFTexts(){
+  ctx.textAlign='center';
+  for(const t of ftxts){const a=Math.min(1,t.life/45);ctx.save();ctx.globalAlpha=a;
+    ctx.font=`bold ${t.sz}px 'Fredoka One',cursive`;
+    ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=4;ctx.strokeText(t.txt,t.x,t.y);
+    ctx.fillStyle=t.col;ctx.fillText(t.txt,t.x,t.y);ctx.restore();
+  }ctx.textAlign='left';
+}
+
+function drawConfetti(){
+  for(const c of confetti){
+    if(c.life<=0)continue;c.x+=c.vx;c.y+=c.vy;c.vy+=.15;c.rot+=c.rv;c.life--;
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot*Math.PI/180);
+    ctx.fillStyle=c.col;ctx.fillRect(-c.sz/2,-c.sz/4,c.sz,c.sz/2);ctx.restore();
+  }
+}
+
+function drawVignette(){
+  const vg=ctx.createRadialGradient(LW/2,LH/2,LH*.28,LW/2,LH/2,LH*.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.52)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,LW,LH);
+}
+
+function drawBossHP(){
+  if(!enemy||enemy.isDead||!LEVELS[level].boss)return;
+  const pct=enemy.hp/enemy.maxHp;
+  const bx=LW/2-190,by=LH-22,bw=380,bh=14;
+  ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(bx,by,bw,bh);
+  const gr=ctx.createLinearGradient(bx,0,bx+bw,0);
+  gr.addColorStop(0,'#ff2244');gr.addColorStop(.5,'#ff7700');gr.addColorStop(1,'#ff2244');
+  ctx.fillStyle=gr;ctx.fillRect(bx,by,bw*pct,bh);
+  ctx.shadowColor='#ff2244';ctx.shadowBlur=10;
+  ctx.strokeStyle='rgba(255,34,68,.5)';ctx.lineWidth=1;ctx.strokeRect(bx,by,bw,bh);
+  ctx.shadowBlur=0;
+  ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.7)';
+  ctx.fillText('⚠ BOSS HP: '+Math.ceil(enemy.hp)+'/'+enemy.maxHp,LW/2,by+10);
+}
+
+// ── MAIN LOOP ─────────────────────────────────────
+function loop(){
+  fc++;
+  ctx.save();ctx.scale(scale,scale);
+
+  if(shake>.25){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.74;}else shake=0;
+  if(flashT>0){flashT--;ctx.fillStyle=flashC;ctx.globalAlpha=flashT*.05;ctx.fillRect(0,0,LW,LH);ctx.globalAlpha=1;}
+
+  const active=gState==='playing'||gState==='lvlup'||gState==='gameover'||gState==='win';
+  if(active){
+    drawBG();
+    drawPUps();
+    drawBullets();
+    drawConfetti();
+    if(gState==='playing'){
+      updPlane(player);updPlane(enemy);updBullets();
+      // Powerup timer
+      puTimer++;if(puTimer>=400){puTimer=0;spawnPU();}
+      updateHUD();
+    }
+    drawPlane(enemy);drawPlane(player);
+    drawParts();drawFTexts();drawVignette();drawBossHP();
+  }
+  if(gState==='win')drawConfetti();
+
+  ctx.restore();
+
+  // Update fx arrays
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.97;p.rot+=p.rv;p.life--;if(p.life<=0)parts.splice(i,1);}
+  for(let i=ftxts.length-1;i>=0;i--){const t=ftxts[i];t.y+=t.vy;t.life--;if(t.life<=0)ftxts.splice(i,1);}
+
+  requestAnimationFrame(loop);
+}
+
+// ── MENU SETUP ────────────────────────────────────
+document.querySelectorAll('.pcard').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.pcard').forEach(x=>x.classList.remove('sel'));
+    c.classList.add('sel');selPlane=parseInt(c.dataset.p);beep(660,'sine',.07,.22);
+  });
+});
+document.querySelectorAll('.wbtn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.wbtn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');selWorld=parseInt(b.dataset.w);beep(520,'sine',.06,.18);
+  });
+});
+document.getElementById('goBtn').addEventListener('click',()=>{
+  totalScore=0;player=null;
+  document.getElementById('titleScreen').classList.add('off');
+  startLevel(0);
+});
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  document.getElementById('lvlScreen').classList.add('off');
+  startLevel(level+1);
+});
+document.getElementById('retryBtn').addEventListener('click',()=>{
+  document.getElementById('goScreen').classList.add('off');
+  // Reset to fresh 3 lives on retry (fair restart)
+  const savedScore=totalScore;
+  player=null;
+  totalScore=savedScore;
+  startLevel(level);
+});
+document.getElementById('titleBtn').addEventListener('click',()=>{
+  document.getElementById('goScreen').classList.add('off');
+  document.getElementById('titleScreen').classList.remove('off');
+  gState='title';player=null;enemy=null;totalScore=0;
+});
+document.getElementById('closeHow').addEventListener('click',()=>{
+  document.getElementById('howScreen').classList.add('off');
+});
+document.getElementById('winBtn').addEventListener('click',()=>{
+  document.getElementById('winScreen').classList.add('off');
+  document.getElementById('titleScreen').classList.remove('off');
+  gState='title';player=null;enemy=null;totalScore=0;
+});
+
+loop();
+</script>
+</body>
+</html>
