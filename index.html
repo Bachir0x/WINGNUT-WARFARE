@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <title>✈️ WINGNUT WARFARE</title>
-<meta name="x-ogp-key" content="955b3319-da54-4f51-b86f-4727ab509997" id="ogp-key-meta" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -147,6 +146,8 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
   cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;
   background:rgba(0,0,0,.55);color:#fff;}
 </style>
+
+<script src="https://sdk.play.fun/sdk.js"></script>
 </head>
 <body>
 
@@ -320,6 +321,34 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 //  WINGNUT WARFARE  —  Cartoon Airplane Fighter
 // ═══════════════════════════════════════════════════
 const CV=document.getElementById('c'),ctx=CV.getContext('2d');
+
+// ── PLAY.FUN SDK ──────────────────────────────────
+// Initialize as soon as the game script runs
+(function initPlayFun() {
+  try {
+    if (typeof PlayFun !== 'undefined') {
+      PlayFun.init({ gameId: '98d08a99-33e9-40b7-a062-48e2390b48b4' });
+      console.log('[PlayFun] SDK initialized');
+    } else {
+      // SDK not loaded yet — wait for it
+      window.addEventListener('load', function() {
+        if (typeof PlayFun !== 'undefined') {
+          PlayFun.init({ gameId: '98d08a99-33e9-40b7-a062-48e2390b48b4' });
+          console.log('[PlayFun] SDK initialized (on load)');
+        }
+      });
+    }
+  } catch(e) { console.warn('[PlayFun] Init error:', e); }
+})();
+
+function pfReward(event, score) {
+  try {
+    if (typeof PlayFun !== 'undefined') {
+      PlayFun.reward({ event: event, score: score });
+    }
+  } catch(e) {}
+}
+// ─────────────────────────────────────────────────
 const LW=800,LH=500;
 let scale=1;
 const resize=()=>{scale=Math.min(innerWidth/LW,innerHeight/LH);CV.width=Math.round(LW*scale);CV.height=Math.round(LH*scale);};
@@ -651,13 +680,16 @@ function hitPlane(f,att,dmg,em){
   shake=4;
   // Charge attacker special
   att.spCh=Math.min(100,att.spCh+(f.isPlayer?15:20));
-  if(att.isPlayer){att.combo++;att.comboT=75;if(att.combo>1){fm(att.x,att.y-55,att.combo+'x COMBO!!','#ffe600',12);sCombo(att.combo);}}
+  if(att.isPlayer){att.combo++;att.comboT=75;if(att.combo>1){fm(att.x,att.y-55,att.combo+'x COMBO!!','#ffe600',12);sCombo(att.combo);
+        pfReward('combo_' + att.combo + 'x', totalScore);}}
   updateHUD();
   if(f.hp<=0) crashPlane(f);
 }
 
 function crashPlane(f){
   if(!f||f.isDead)return;
+  // Reward when player shoots down an enemy
+  if(!f.isPlayer) pfReward('enemy_down', totalScore);
   f.isDead=true;f.state='crash';
   f.ragVx=(Math.random()-.5)*12;f.ragVy=-8-Math.random()*6;f.ragA=f.facing*.15;
   f.deathT=f.isPlayer?150:120;
@@ -677,7 +709,8 @@ function crashPlane(f){
 
 // ── POWERUP EFFECT ───────────────────────────────
 function applyPU(f,pu){
-  sPU();burst(f.x,f.y,[pu.em,'⭐','✨'],8,6);fm(f.x,f.y-55,pu.nm+'!!',pu.col,11);
+  sPU();
+  pfReward('powerup_' + pu.eff, totalScore);burst(f.x,f.y,[pu.em,'⭐','✨'],8,6);fm(f.x,f.y-55,pu.nm+'!!',pu.col,11);
   switch(pu.eff){
     case 'heal':f.hp=Math.min(f.maxHp,f.hp+35);updateHUD();break;
     case 'whoopee':
@@ -896,6 +929,7 @@ function updBullets(){
 function advEnemy(){
   if(eQueue.length>0){spawnEnemy();return;}
   totalScore+=500*(level+1);sLvl();
+  pfReward('level_complete', totalScore);
   gState='lvlup';parts=[];pups=[];bullets=[];eBullets=[];
   if(level>=LEVELS.length-1){doWin();return;}
   const nxt=LEVELS[level+1],ne=nxt.enemies[0];
@@ -959,6 +993,7 @@ function doGameOver(){
 }
 function doWin(){
   gState='win';document.getElementById('hud').style.display='none';
+  pfReward('game_win', totalScore);
   document.getElementById('winScore').textContent='FINAL SCORE: '+totalScore;
   document.getElementById('winScreen').classList.remove('off');
   for(let i=0;i<100;i++) confetti.push({
